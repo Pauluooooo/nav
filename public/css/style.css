@@ -1972,7 +1972,7 @@ body.keyboard-open #fixed-background img {
   /* Keep the header predictable: title at the top, search cluster around mid-screen. */
   header {
     position: relative !important;
-    min-height: 54svh !important;
+    min-height: 45svh !important;
     padding-top: 0.9rem !important;
     padding-bottom: 0 !important;
     padding-left: 0 !important;
@@ -1983,7 +1983,7 @@ body.keyboard-open #fixed-background img {
   .home-hero-stack {
     position: relative !important;
     display: block !important;
-    min-height: 54svh !important;
+    min-height: 45svh !important;
     width: 100% !important;
     max-width: none !important;
   }
@@ -2013,7 +2013,7 @@ body.keyboard-open #fixed-background img {
   /* Idle position: the search box sits near the visual center of the phone viewport. */
   .home-search-block {
     position: absolute !important;
-    top: 30svh !important;
+    top: 35svh !important;
     left: 1rem !important;
     right: 1rem !important;
     width: auto !important;
@@ -2046,7 +2046,7 @@ body.keyboard-open #fixed-background img {
   /* Keep category chips visually attached to search instead of floating far below it. */
   .home-category-block {
     position: absolute !important;
-    top: calc(30svh + 2.35rem) !important;
+    top: calc(35svh + 2.35rem) !important;
     left: 1rem !important;
     right: 1rem !important;
     width: auto !important;
