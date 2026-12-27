@@ -10,8 +10,8 @@ class SearchAutocomplete {
 
     this.DEBOUNCE_DELAY = 120;
     this.REMOTE_TIMEOUT_MS = 1200;
-    this.MAX_LOCAL_SUGGESTIONS = 5;
-    this.MAX_TOTAL_SUGGESTIONS = 10;
+    this.MAX_LOCAL_SUGGESTIONS = 4;
+    this.MAX_TOTAL_SUGGESTIONS = 4;
 
     this.init();
   }

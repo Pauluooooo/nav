@@ -482,11 +482,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     updateGroupVisibility();
 
-    // Search results should never be hidden inside a collapsed mobile group.
+    // Search temporarily reveals matching groups; clearing it collapses all mobile groups again.
     const groups = sitesGrid?.querySelectorAll('.bookmark-group') || [];
     groups.forEach((group) => {
-      const collapsed = normalized ? false : getPreferredGroupCollapsed(group);
-      applyGroupCollapsed(group, collapsed, false);
+      applyGroupCollapsed(group, normalized ? false : true);
     });
 
     return sitesGrid?.querySelectorAll('.site-card:not(.hidden)').length || 0;
@@ -557,8 +556,10 @@ document.addEventListener('DOMContentLoaded', function() {
       const targetSection = findCategoryGroupSection(catalogId, catalogName);
       if (!targetSection) return null;
 
-      // Selecting a category must reveal it even if the mobile group was collapsed.
-      applyGroupCollapsed(targetSection, false, true);
+      // Category chips are jump controls: keep other mobile groups collapsed
+      // and reveal only the target group.
+      collapseAllMobileGroups(targetSection);
+      applyGroupCollapsed(targetSection, false);
 
       const offset = window.innerWidth <= 768 ? 12 : 24;
       const targetTop = getElementScrollTop(targetSection) - offset;
@@ -966,23 +967,11 @@ document.addEventListener('DOMContentLoaded', function() {
       return window.matchMedia('(max-width: 768px)').matches;
   }
 
-  function getGroupCollapseStorageKey(section) {
-      const catalogId = String(section?.dataset.catalogId || '').trim();
-      const catalogName = String(section?.dataset.catalogName || '').trim();
-      const key = catalogId || catalogName.toLowerCase() || 'uncategorized';
-      return `iori_group_collapsed_${encodeURIComponent(key)}`;
-  }
-
   function getPreferredGroupCollapsed(section) {
-      if (!section || !isMobileCompactLayout()) return false;
-      const saved = localStorage.getItem(getGroupCollapseStorageKey(section));
-      if (saved === '1') return true;
-      if (saved === '0') return false;
-      const groupIndex = Number(section.dataset.groupIndex || 0);
-      return Number.isFinite(groupIndex) && groupIndex > 0;
+      return Boolean(section && isMobileCompactLayout());
   }
 
-  function applyGroupCollapsed(section, collapsed, persist = false) {
+  function applyGroupCollapsed(section, collapsed) {
       if (!section) return;
       const shouldCollapse = isMobileCompactLayout() && Boolean(collapsed);
       const grid = section.querySelector('.group-sites-grid');
@@ -993,14 +982,18 @@ document.addEventListener('DOMContentLoaded', function() {
           toggle.setAttribute('aria-expanded', shouldCollapse ? 'false' : 'true');
           toggle.setAttribute('title', shouldCollapse ? '展开分类' : '折叠分类');
       }
-      if (persist && isMobileCompactLayout()) {
-          localStorage.setItem(getGroupCollapseStorageKey(section), shouldCollapse ? '1' : '0');
-      }
+  }
+
+  function collapseAllMobileGroups(exceptSection = null) {
+      if (!isMobileCompactLayout()) return;
+      document.querySelectorAll('.bookmark-group').forEach((group) => {
+          applyGroupCollapsed(group, group !== exceptSection);
+      });
   }
 
   function toggleGroupCollapsed(section) {
       if (!section || !isMobileCompactLayout()) return;
-      applyGroupCollapsed(section, !section.classList.contains('is-collapsed'), true);
+      applyGroupCollapsed(section, !section.classList.contains('is-collapsed'));
   }
 
   function groupRenderedCards() {
@@ -1118,7 +1111,7 @@ document.addEventListener('DOMContentLoaded', function() {
               if (event.target.closest('.bookmark-group-collapse-toggle')) return;
               toggleGroupCollapsed(section);
           });
-          applyGroupCollapsed(section, getPreferredGroupCollapsed(section), false);
+          applyGroupCollapsed(section, getPreferredGroupCollapsed(section));
           setupGroupSorting(groupGrid, groupName, catalogId);
       });
       } catch (error) {
@@ -1224,27 +1217,12 @@ document.addEventListener('DOMContentLoaded', function() {
       filterVisibleCards(currentSearchKeyword);
   }
 
-  function updateNavigationState(catalogId) {
-      const allLinks = document.querySelectorAll('#horizontalCategoryNav a.nav-btn');
-      allLinks.forEach((link) => {
-          const linkId = String(link.getAttribute('data-id') || '').trim();
-          const isActive = (!catalogId && !linkId) || (linkId && String(linkId) === String(catalogId));
-          if (isActive) {
-              link.classList.remove('inactive');
-              link.classList.add('active', 'nav-item-active');
-          } else {
-              link.classList.remove('active', 'nav-item-active');
-              link.classList.add('inactive');
-          }
+  function updateNavigationState(_catalogId) {
+      // Category chips are jump controls only; they intentionally have no selected state.
+      document.querySelectorAll('#horizontalCategoryNav a.nav-btn').forEach((link) => {
+          link.classList.remove('active', 'nav-item-active');
+          link.classList.add('inactive');
       });
-
-      if (!catalogId) {
-          const allBtn = document.querySelector('#horizontalCategoryNav a[href="?catalog=all"]');
-          if (allBtn) {
-              allBtn.classList.remove('inactive');
-              allBtn.classList.add('active', 'nav-item-active');
-          }
-      }
   }
 
   // Helper functions
@@ -1278,6 +1256,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
       if (!catalogName) {
           updateNavigationState(null);
+          if (!currentSearchKeyword) collapseAllMobileGroups();
           updateHeading(currentSearchKeyword, null, visibleCount);
           if (options.scrollToTop) smoothScrollTo(0);
           return;

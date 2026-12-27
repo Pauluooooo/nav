@@ -414,7 +414,7 @@ export async function onRequest(context) {
   };
 
   const flatCategories = flattenCategories(rootCategories);
-  const allLinkClass = catalogExists ? 'inactive' : 'active nav-item-active';
+  const allLinkClass = 'inactive';
 
   const renderUnifiedCategoryLinks = (entries) => entries.map((entry) => {
     const isActive = currentCatalogName === entry.name;
@@ -800,13 +800,13 @@ export async function onRequest(context) {
   const searchInputPlaceholder = searchPlaceholderMap[homeSearchEngineProvider] || searchPlaceholderMap.local;
 
   const headerContent = `
-    <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
-      <div class="max-w-4xl mx-auto mb-8">
+    <div class="home-hero-stack max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
+      <div class="home-title-block max-w-4xl mx-auto mb-8">
         ${horizontalTitleHtml}
         ${horizontalSubtitleHtml}
       </div>
 
-      <div class="relative max-w-xl mx-auto mb-8">
+      <div class="home-search-block relative max-w-xl mx-auto mb-8">
         <div class="search-input-target-wrapper relative">
           <div class="relative">
             <input id="headerSearchInput" type="text" name="search" aria-label="搜索" placeholder="${searchInputPlaceholder}" class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2 ${searchInputClass}" autocomplete="off">
@@ -820,7 +820,7 @@ export async function onRequest(context) {
         </div>
       </div>
 
-      <div class="relative max-w-5xl mx-auto">
+      <div class="home-category-block relative max-w-5xl mx-auto">
         <div id="horizontalCategoryNav" class="unified-category-nav flex flex-wrap justify-center items-center gap-2 sm:gap-3">
           ${horizontalCatalogMarkup}
         </div>
