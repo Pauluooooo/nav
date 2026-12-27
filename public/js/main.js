@@ -1546,7 +1546,13 @@ document.addEventListener('DOMContentLoaded', function() {
   clearCatalogQueryFromUrl();
   requestAnimationFrame(() => {
       updateNavigationState(null);
-      if (!currentSearchKeyword) collapseAllMobileGroups();
+      if (!currentSearchKeyword) {
+          const favoritesGroup = sitesGrid?.querySelector('.bookmark-group[data-favorites-group="true"]');
+          collapseAllMobileGroups(favoritesGroup || null);
+          if (favoritesGroup) {
+              applyGroupCollapsed(favoritesGroup, false);
+          }
+      }
   });
 
   // Theme Toggle + Time Auto Mode
