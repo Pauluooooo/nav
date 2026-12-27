@@ -409,6 +409,75 @@ document.addEventListener('DOMContentLoaded', function() {
       input.placeholder = searchPlaceholder;
   });
 
+  // Mobile search-first UX: the search box becomes a compact fixed bar after
+  // its original position scrolls off-screen. A placeholder prevents layout jumps.
+  const mobileSearchMedia = window.matchMedia('(max-width: 768px)');
+  const homeSearchBlock = document.querySelector('.home-search-block');
+  const homeCategoryBlock = document.querySelector('.home-category-block');
+  let mobileSearchPlaceholder = null;
+  let mobileSearchRaf = 0;
+
+  if (homeSearchBlock) {
+      mobileSearchPlaceholder = document.createElement('div');
+      mobileSearchPlaceholder.className = 'mobile-search-placeholder';
+      mobileSearchPlaceholder.setAttribute('aria-hidden', 'true');
+      homeSearchBlock.parentNode?.insertBefore(mobileSearchPlaceholder, homeSearchBlock);
+  }
+
+  function setMobileSearchSticky(sticky) {
+      const shouldStick = Boolean(sticky && mobileSearchMedia.matches && homeSearchBlock);
+      const isSticky = document.body.classList.contains('mobile-search-sticky');
+      if (shouldStick === isSticky) return;
+
+      if (shouldStick && mobileSearchPlaceholder && homeSearchBlock) {
+          mobileSearchPlaceholder.style.height = `${homeSearchBlock.getBoundingClientRect().height}px`;
+      }
+
+      document.body.classList.toggle('mobile-search-sticky', shouldStick);
+
+      if (!shouldStick && mobileSearchPlaceholder) {
+          mobileSearchPlaceholder.style.height = '';
+      }
+  }
+
+  function syncMobileSearchSticky() {
+      mobileSearchRaf = 0;
+      if (!homeSearchBlock || !mobileSearchPlaceholder || !mobileSearchMedia.matches) {
+          setMobileSearchSticky(false);
+          return;
+      }
+
+      const triggerTop = Math.max(8, Number.parseFloat(getComputedStyle(document.documentElement).fontSize || '16') * 0.45);
+      const placeholderTop = mobileSearchPlaceholder.getBoundingClientRect().top;
+      setMobileSearchSticky(placeholderTop <= triggerTop);
+  }
+
+  function requestMobileSearchStickySync() {
+      if (mobileSearchRaf) return;
+      mobileSearchRaf = requestAnimationFrame(syncMobileSearchSticky);
+  }
+
+  function syncMobileSearchActiveState() {
+      const activeInput = document.activeElement?.classList?.contains('search-input-target');
+      const shouldHideCategories = mobileSearchMedia.matches && (activeInput || Boolean(currentSearchKeyword));
+      document.body.classList.toggle('mobile-search-active', shouldHideCategories);
+      if (homeCategoryBlock) {
+          homeCategoryBlock.setAttribute('aria-hidden', shouldHideCategories ? 'true' : 'false');
+      }
+  }
+
+  scrollContainer.addEventListener('scroll', requestMobileSearchStickySync, { passive: true });
+  if (appScroll) window.addEventListener('scroll', requestMobileSearchStickySync, { passive: true });
+  window.addEventListener('resize', requestMobileSearchStickySync, { passive: true });
+  if (typeof mobileSearchMedia.addEventListener === 'function') {
+      mobileSearchMedia.addEventListener('change', () => {
+          requestMobileSearchStickySync();
+          syncMobileSearchActiveState();
+      });
+  }
+
+  requestMobileSearchStickySync();
+
   function clearSearchInputsAfterSubmit() {
     currentSearchKeyword = '';
     searchInputs.forEach((input) => {
@@ -419,6 +488,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (window.searchAutocomplete && typeof window.searchAutocomplete.hideSuggestions === 'function') {
       window.searchAutocomplete.hideSuggestions();
     }
+    syncMobileSearchActiveState();
   }
   window.clearSearchInputsAfterSubmit = clearSearchInputsAfterSubmit;
   
@@ -435,6 +505,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const visibleCount = filterVisibleCards(currentSearchKeyword);
         updateHeading(currentSearchKeyword, undefined, visibleCount);
+        syncMobileSearchActiveState();
+    });
+
+    input.addEventListener('focus', syncMobileSearchActiveState);
+    input.addEventListener('blur', () => {
+        window.setTimeout(syncMobileSearchActiveState, 140);
     });
 
     // External Search Enter Handler
