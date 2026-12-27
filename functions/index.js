@@ -135,6 +135,7 @@ export async function onRequest(context) {
     'home_site_name', 'home_site_description',
     'home_search_engine_enabled', 'home_search_engine_provider',
     'home_theme_mode', 'home_theme_auto_dark_start', 'home_theme_auto_dark_end',
+    'home_favorites_enabled', 'home_favorites_category',
     'layout_grid_cols', 'layout_custom_wallpaper',
     'layout_enable_frosted_glass', 'layout_frosted_glass_intensity',
     'layout_enable_bg_blur', 'layout_bg_blur_intensity', 'layout_card_style',
@@ -217,6 +218,8 @@ export async function onRequest(context) {
   let homeThemeMode = 'auto';
   let homeThemeAutoDarkStart = '19';
   let homeThemeAutoDarkEnd = '7';
+  let homeFavoritesEnabled = true;
+  let homeFavoritesCategory = '常用网站';
   let layoutGridCols = '4';
   let layoutCustomWallpaper = '';
   let layoutEnableFrostedGlass = false;
@@ -269,6 +272,8 @@ export async function onRequest(context) {
       if (row.key === 'home_theme_mode') homeThemeMode = row.value;
       if (row.key === 'home_theme_auto_dark_start') homeThemeAutoDarkStart = row.value;
       if (row.key === 'home_theme_auto_dark_end') homeThemeAutoDarkEnd = row.value;
+      if (row.key === 'home_favorites_enabled') homeFavoritesEnabled = row.value === 'true' || row.value === '1';
+      if (row.key === 'home_favorites_category' && String(row.value || '').trim()) homeFavoritesCategory = String(row.value).trim();
 
       if (row.key === 'layout_grid_cols') layoutGridCols = row.value;
       if (row.key === 'layout_custom_wallpaper') layoutCustomWallpaper = row.value;
@@ -1062,6 +1067,8 @@ export async function onRequest(context) {
         enableFrostedGlass: ${layoutEnableFrostedGlass},
         searchEngine: "${homeSearchEngineProvider}",
         bookmarkSortMode: "${isAuthenticated ? 'server' : 'local'}",
+        favoritesEnabled: ${homeFavoritesEnabled},
+        favoritesCategory: ${JSON.stringify(homeFavoritesCategory).replace(/</g, "\\u003c")},
         themeMode: "${homeThemeMode}",
         themeAutoDarkStart: ${homeThemeAutoDarkStart},
         themeAutoDarkEnd: ${homeThemeAutoDarkEnd}
