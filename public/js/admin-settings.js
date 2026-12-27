@@ -18,6 +18,8 @@ const initSettings = () => {
   const hideCategorySwitch = document.getElementById('hideCategorySwitch');
   const hideGithubSwitch = document.getElementById('hideGithubSwitch');
   const hideAdminSwitch = document.getElementById('hideAdminSwitch');
+  const favoritesEnabledSwitch = document.getElementById('favoritesEnabledSwitch');
+  const favoritesCategoryInput = document.getElementById('favoritesCategoryInput');
   const frostedGlassSwitch = document.getElementById('frostedGlassSwitch');
   const frostedGlassIntensityRange = document.getElementById('frostedGlassIntensity');
   const frostedGlassIntensityValue = document.getElementById('frostedGlassIntensityValue');
@@ -347,6 +349,8 @@ const initSettings = () => {
     home_theme_mode: 'auto',
     home_theme_auto_dark_start: '19',
     home_theme_auto_dark_end: '7',
+    home_favorites_enabled: true,
+    home_favorites_category: '常用网站',
     layout_enable_frosted_glass: false,
     layout_frosted_glass_intensity: '15',
     layout_grid_cols: '4',
@@ -768,6 +772,8 @@ const initSettings = () => {
       currentSettings.layout_hide_category = hideCategorySwitch?.checked ?? currentSettings.layout_hide_category;
       currentSettings.home_hide_github = hideGithubSwitch?.checked ?? currentSettings.home_hide_github;
       currentSettings.home_hide_admin = hideAdminSwitch?.checked ?? currentSettings.home_hide_admin;
+      currentSettings.home_favorites_enabled = favoritesEnabledSwitch?.checked ?? currentSettings.home_favorites_enabled;
+      currentSettings.home_favorites_category = favoritesCategoryInput?.value?.trim() || '常用网站';
 
       currentSettings.layout_hide_title = hideTitleSwitch?.checked ?? currentSettings.layout_hide_title;
       currentSettings.home_title_size = homeTitleSizeInput?.value?.trim() ?? currentSettings.home_title_size;
@@ -921,6 +927,8 @@ const initSettings = () => {
             
             if (serverSettings.home_hide_github !== undefined) currentSettings.home_hide_github = serverSettings.home_hide_github === 'true';
             if (serverSettings.home_hide_admin !== undefined) currentSettings.home_hide_admin = serverSettings.home_hide_admin === 'true';
+            if (serverSettings.home_favorites_enabled !== undefined) currentSettings.home_favorites_enabled = serverSettings.home_favorites_enabled === 'true';
+            if (serverSettings.home_favorites_category) currentSettings.home_favorites_category = String(serverSettings.home_favorites_category);
 
             if (serverSettings.home_title_font) currentSettings.home_title_font = serverSettings.home_title_font;
             if (serverSettings.home_subtitle_font) currentSettings.home_subtitle_font = serverSettings.home_subtitle_font;
@@ -1058,6 +1066,8 @@ const initSettings = () => {
     if (hideCategorySwitch) hideCategorySwitch.checked = !!currentSettings.layout_hide_category;
     if (hideGithubSwitch) hideGithubSwitch.checked = !!currentSettings.home_hide_github;
     if (hideAdminSwitch) hideAdminSwitch.checked = !!currentSettings.home_hide_admin;
+    if (favoritesEnabledSwitch) favoritesEnabledSwitch.checked = currentSettings.home_favorites_enabled !== false;
+    if (favoritesCategoryInput) favoritesCategoryInput.value = currentSettings.home_favorites_category || '常用网站';
     
     if (hideTitleSwitch) hideTitleSwitch.checked = !!currentSettings.layout_hide_title;
     if (homeTitleSizeInput) homeTitleSizeInput.value = currentSettings.home_title_size || '36';
