@@ -1825,7 +1825,7 @@ body.keyboard-open #fixed-background img {
   }
 
   .suggestion-item[data-type="bookmark"] {
-    cursor: default;
+    cursor: pointer;
   }
 
   .suggestion-item[data-type="bookmark"] .suggestion-title {
