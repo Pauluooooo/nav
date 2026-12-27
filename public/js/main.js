@@ -135,10 +135,20 @@ document.addEventListener('DOMContentLoaded', function() {
       wallpaper.removeAttribute('data-src');
     };
 
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(load, { timeout: 1500 });
+    const scheduleIdleLoad = () => {
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(load, { timeout: 1200 });
+      } else {
+        window.setTimeout(load, 300);
+      }
+    };
+
+    // Decorative remote wallpapers must not compete with critical first-load assets.
+    // Start the request only after the page's critical resources have completed.
+    if (document.readyState === 'complete') {
+      scheduleIdleLoad();
     } else {
-      window.setTimeout(load, 700);
+      window.addEventListener('load', scheduleIdleLoad, { once: true });
     }
   }
 
