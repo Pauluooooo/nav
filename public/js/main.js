@@ -763,7 +763,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const count = groupGrid.querySelectorAll('.site-card').length;
       favoriteGroup.querySelector('.bookmark-group-count').textContent = String(count);
-      favoriteGroup.classList.toggle('hidden', count === 0);
+      // The configured "常用网站" category is the visible favorites section.
+      // Never hide it just because the local favorites mirror is empty.
+      favoriteGroup.classList.remove('hidden');
       applyGroupCollapsed(favoriteGroup, false);
   }
 
@@ -1406,7 +1408,16 @@ document.addEventListener('DOMContentLoaded', function() {
               if (event.target.closest('.bookmark-group-collapse-toggle')) return;
               toggleGroupCollapsed(section);
           });
-          applyGroupCollapsed(section, getPreferredGroupCollapsed(section));
+          const isFavoritesCategory = getFavoritesConfig().enabled
+              && (
+                  String(groupName || '').trim() === getFavoritesConfig().category
+                  || String(groupName || '').trim() === '常用网站'
+              );
+          if (isFavoritesCategory) {
+              section.classList.add('favorites-group');
+              section.dataset.favoritesGroup = 'true';
+          }
+          applyGroupCollapsed(section, isFavoritesCategory ? false : getPreferredGroupCollapsed(section));
           setupGroupSorting(groupGrid, groupName, catalogId);
       });
       } catch (error) {
