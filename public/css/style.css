@@ -1457,7 +1457,7 @@ body.keyboard-open #fixed-background img {
   /* One coherent launcher layout: title, search, category chips, content. */
   header {
     position: relative !important;
-    min-height: 36svh !important;
+    min-height: 38svh !important;
     padding: 0 !important;
     overflow: visible !important;
   }
@@ -1466,13 +1466,13 @@ body.keyboard-open #fixed-background img {
     position: relative !important;
     width: 100% !important;
     max-width: none !important;
-    min-height: 36svh !important;
+    min-height: 38svh !important;
     display: block !important;
   }
 
   .home-title-block {
     position: absolute !important;
-    top: 10svh !important;
+    top: 13svh !important;
     left: 1rem !important;
     right: 1rem !important;
     width: auto !important;
@@ -1494,7 +1494,7 @@ body.keyboard-open #fixed-background img {
 
   .home-search-block {
     position: absolute !important;
-    top: 24svh !important;
+    top: 26svh !important;
     left: 1rem !important;
     right: 1rem !important;
     width: auto !important;
@@ -1525,7 +1525,7 @@ body.keyboard-open #fixed-background img {
 
   .home-category-block {
     position: absolute !important;
-    top: calc(24svh + 2.35rem) !important;
+    top: calc(26svh + 2.35rem) !important;
     left: 1rem !important;
     right: 1rem !important;
     width: auto !important;

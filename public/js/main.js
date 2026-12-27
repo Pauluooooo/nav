@@ -666,9 +666,11 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   // ========== Client-side Category Navigation ==========
+  // Category chips are transient jump/open controls. They do not persist in the URL.
   document.addEventListener('click', (e) => {
-    const link = e.target.closest('a[href]');
+    const link = e.target.closest('#horizontalCategoryNav a[href]');
     if (!link) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
     let parsedHref;
     try {
@@ -679,9 +681,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (parsedHref.origin !== window.location.origin || parsedHref.pathname !== window.location.pathname) return;
     if (parsedHref.searchParams.get('catalog') === null) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
     e.preventDefault();
+
     const catalogId = String(link.getAttribute('data-id') || '').trim();
     const rawCatalogName = String(parsedHref.searchParams.get('catalog') || '').trim();
     const catalogName = catalogId
@@ -689,28 +691,23 @@ document.addEventListener('DOMContentLoaded', function() {
       : '';
 
     if (typeof closeSidebarMenu === 'function') closeSidebarMenu();
-    if (!sitesGrid || !Array.isArray(window.IORI_SITES)) {
-      window.location.href = parsedHref.href;
+
+    const visibleCount = ensureAllSitesRenderedForGroupedView();
+    updateNavigationState(null);
+
+    if (!catalogId) {
+      collapseAllMobileGroups();
+      updateHeading(currentSearchKeyword, null, visibleCount);
+      const listTop = Math.max(0, getElementScrollTop(sitesGrid) - (window.innerWidth <= 768 ? 8 : 20));
+      smoothScrollTo(listTop);
       return;
     }
 
-    const nextUrl = new URL(window.location.href);
-    nextUrl.hash = '';
-    if (catalogId && catalogName) {
-      nextUrl.searchParams.set('catalog', catalogName);
-    } else {
-      nextUrl.searchParams.delete('catalog');
-    }
-
-    const nextPath = `${nextUrl.pathname}${nextUrl.search}`;
-    const currentPath = `${window.location.pathname}${window.location.search}`;
-    if (nextPath !== currentPath) {
-      history.pushState({ catalogId, catalogName }, '', nextPath);
-    } else {
-      history.replaceState({ catalogId, catalogName }, '', nextPath);
-    }
-
-    applyCatalogFromLocation({ scrollToTop: !catalogId });
+    const targetSection = locateCategoryGroup(catalogId, catalogName);
+    const groupVisibleCount = targetSection
+      ? targetSection.querySelectorAll('.site-card:not(.hidden)').length
+      : visibleCount;
+    updateHeading(currentSearchKeyword, catalogName, groupVisibleCount);
   });
 
   function setCookie(name, value, days) {
@@ -1299,45 +1296,22 @@ document.addEventListener('DOMContentLoaded', function() {
       return 'https://' + url;
   }
 
-  // Keep category state shareable and make browser Back/Forward meaningful.
-  function getCatalogStateFromLocation() {
+  // Category selection is intentionally transient. Clear legacy catalog query
+  // parameters so refresh always starts from the default collapsed view.
+  function clearCatalogQueryFromUrl() {
       const currentUrl = new URL(window.location.href);
-      const catalogName = String(currentUrl.searchParams.get('catalog') || '').trim();
-      if (!catalogName || catalogName.toLowerCase() === 'all') {
-          return { catalogId: '', catalogName: '' };
-      }
-      return {
-          catalogId: findCatalogIdByName(catalogName),
-          catalogName
-      };
+      if (!currentUrl.searchParams.has('catalog')) return;
+      currentUrl.searchParams.delete('catalog');
+      const nextPath = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
+      history.replaceState(null, '', nextPath);
   }
 
-  function applyCatalogFromLocation(options = {}) {
-      const { catalogId, catalogName } = getCatalogStateFromLocation();
-      const visibleCount = ensureAllSitesRenderedForGroupedView();
-
-      if (!catalogName) {
-          updateNavigationState(null);
-          if (!currentSearchKeyword) collapseAllMobileGroups();
-          updateHeading(currentSearchKeyword, null, visibleCount);
-          if (options.scrollToTop) smoothScrollTo(0);
-          return;
-      }
-
-      const targetSection = locateCategoryGroup(catalogId, catalogName);
-      const resolvedCatalogId = catalogId || String(targetSection?.dataset.catalogId || '').trim();
-      updateNavigationState(resolvedCatalogId || null);
-      const groupVisibleCount = targetSection
-          ? targetSection.querySelectorAll('.site-card:not(.hidden)').length
-          : visibleCount;
-      updateHeading(currentSearchKeyword, catalogName, groupVisibleCount);
-  }
-
-  requestAnimationFrame(() => applyCatalogFromLocation({ scrollToTop: false }));
-  window.addEventListener('popstate', () => applyCatalogFromLocation({ scrollToTop: true }));
-  window.addEventListener('pageshow', (event) => {
-      if (event.persisted) applyCatalogFromLocation({ scrollToTop: false });
+  clearCatalogQueryFromUrl();
+  requestAnimationFrame(() => {
+      updateNavigationState(null);
+      if (!currentSearchKeyword) collapseAllMobileGroups();
   });
+
   // Theme Toggle + Time Auto Mode
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const themeConfig = window.IORI_LAYOUT_CONFIG || {};
