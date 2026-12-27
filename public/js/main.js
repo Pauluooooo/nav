@@ -409,47 +409,23 @@ document.addEventListener('DOMContentLoaded', function() {
       input.placeholder = searchPlaceholder;
   });
 
-  // Mobile search-first UX: the search box becomes a compact fixed bar after
-  // its original position scrolls off-screen. A placeholder prevents layout jumps.
+  // Mobile search-first UX: one state model for focus/search and one threshold for sticky mode.
   const mobileSearchMedia = window.matchMedia('(max-width: 768px)');
   const homeSearchBlock = document.querySelector('.home-search-block');
   const homeCategoryBlock = document.querySelector('.home-category-block');
-  let mobileSearchPlaceholder = null;
   let mobileSearchRaf = 0;
-
-  if (homeSearchBlock) {
-      mobileSearchPlaceholder = document.createElement('div');
-      mobileSearchPlaceholder.className = 'mobile-search-placeholder';
-      mobileSearchPlaceholder.setAttribute('aria-hidden', 'true');
-      homeSearchBlock.parentNode?.insertBefore(mobileSearchPlaceholder, homeSearchBlock);
-  }
-
-  function setMobileSearchSticky(sticky) {
-      const shouldStick = Boolean(sticky && mobileSearchMedia.matches && homeSearchBlock);
-      const isSticky = document.body.classList.contains('mobile-search-sticky');
-      if (shouldStick === isSticky) return;
-
-      if (shouldStick && mobileSearchPlaceholder && homeSearchBlock) {
-          mobileSearchPlaceholder.style.height = `${homeSearchBlock.getBoundingClientRect().height}px`;
-      }
-
-      document.body.classList.toggle('mobile-search-sticky', shouldStick);
-
-      if (!shouldStick && mobileSearchPlaceholder) {
-          mobileSearchPlaceholder.style.height = '';
-      }
-  }
 
   function syncMobileSearchSticky() {
       mobileSearchRaf = 0;
-      if (!homeSearchBlock || !mobileSearchPlaceholder || !mobileSearchMedia.matches) {
-          setMobileSearchSticky(false);
-          return;
-      }
-
-      const triggerTop = Math.max(8, Number.parseFloat(getComputedStyle(document.documentElement).fontSize || '16') * 0.45);
-      const placeholderTop = mobileSearchPlaceholder.getBoundingClientRect().top;
-      setMobileSearchSticky(placeholderTop <= triggerTop);
+      const isSearchActive = document.body.classList.contains('mobile-search-active');
+      const threshold = Math.max(180, (window.innerHeight || 0) * 0.32);
+      const shouldStick = Boolean(
+          mobileSearchMedia.matches &&
+          homeSearchBlock &&
+          !isSearchActive &&
+          getCurrentScrollTop() > threshold
+      );
+      document.body.classList.toggle('mobile-search-sticky', shouldStick);
   }
 
   function requestMobileSearchStickySync() {
@@ -460,25 +436,35 @@ document.addEventListener('DOMContentLoaded', function() {
   function syncMobileSearchActiveState() {
       const activeInput = document.activeElement?.classList?.contains('search-input-target');
       const shouldHideCategories = mobileSearchMedia.matches && (activeInput || Boolean(currentSearchKeyword));
+
       document.body.classList.toggle('mobile-search-active', shouldHideCategories);
+      if (shouldHideCategories) {
+          document.body.classList.remove('mobile-search-sticky');
+      }
+
       if (homeCategoryBlock) {
           homeCategoryBlock.setAttribute('aria-hidden', shouldHideCategories ? 'true' : 'false');
+      }
+
+      if (!shouldHideCategories) {
+          requestMobileSearchStickySync();
       }
   }
 
   scrollContainer.addEventListener('scroll', requestMobileSearchStickySync, { passive: true });
   if (appScroll) window.addEventListener('scroll', requestMobileSearchStickySync, { passive: true });
   window.addEventListener('resize', requestMobileSearchStickySync, { passive: true });
+
   if (typeof mobileSearchMedia.addEventListener === 'function') {
       mobileSearchMedia.addEventListener('change', () => {
-          requestMobileSearchStickySync();
           syncMobileSearchActiveState();
+          requestMobileSearchStickySync();
       });
   }
 
   requestMobileSearchStickySync();
 
-  function clearSearchInputsAfterSubmit() {
+    function clearSearchInputsAfterSubmit() {
     currentSearchKeyword = '';
     searchInputs.forEach((input) => {
       input.value = '';
