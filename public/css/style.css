@@ -1965,3 +1965,137 @@ body.keyboard-open #fixed-background img {
     pointer-events: none;
   }
 }
+
+
+/* ========== Final mobile launcher layout override ========== */
+@media (max-width: 768px) {
+  /* Keep the header predictable: title at the top, search cluster around mid-screen. */
+  header {
+    position: relative !important;
+    min-height: 54svh !important;
+    padding-top: 0.9rem !important;
+    padding-bottom: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: visible !important;
+  }
+
+  .home-hero-stack {
+    position: relative !important;
+    display: block !important;
+    min-height: 54svh !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* Reserve space for the fixed action buttons so the title never sits underneath them. */
+  .home-title-block {
+    position: relative !important;
+    z-index: 2 !important;
+    width: auto !important;
+    max-width: calc(100% - 10.5rem) !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .home-title-block h1 {
+    margin: 0 !important;
+    font-size: clamp(1.65rem, 8vw, 2.05rem) !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* Idle position: the search box sits near the visual center of the phone viewport. */
+  .home-search-block {
+    position: absolute !important;
+    top: 30svh !important;
+    left: 1rem !important;
+    right: 1rem !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    transform: translateY(-50%) !important;
+    z-index: 5 !important;
+  }
+
+  .home-search-block .search-input-target {
+    width: 100% !important;
+    min-height: 56px !important;
+    padding-top: 0.82rem !important;
+    padding-bottom: 0.82rem !important;
+    padding-left: 3rem !important;
+    padding-right: 1rem !important;
+    border-radius: 1rem !important;
+    font-size: 1rem !important;
+    box-sizing: border-box !important;
+  }
+
+  .home-search-block .search-input-target-wrapper > .relative > svg {
+    left: 0.95rem !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 1.4rem !important;
+    height: 1.4rem !important;
+  }
+
+  /* Keep category chips visually attached to search instead of floating far below it. */
+  .home-category-block {
+    position: absolute !important;
+    top: calc(30svh + 2.35rem) !important;
+    left: 1rem !important;
+    right: 1rem !important;
+    width: auto !important;
+    margin: 0 !important;
+    z-index: 4 !important;
+  }
+
+  body.layout-unified #horizontalCategoryNav {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 0.38rem !important;
+    padding: 0.3rem 0 0 !important;
+  }
+
+  body.layout-unified #horizontalCategoryNav .nav-btn {
+    height: 2rem !important;
+    min-height: 2rem !important;
+    padding: 0.32rem 0.62rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Main grouped content starts right after the launcher header, not after another empty block. */
+  body.layout-unified .main-content > section {
+    margin-top: 0 !important;
+    padding-top: 0.45rem !important;
+  }
+
+  /* Focus/search mode: keep the search box below the browser/status area with symmetric margins. */
+  body.mobile-search-active .home-search-block {
+    position: fixed !important;
+    top: max(10svh, calc(env(safe-area-inset-top) + 2.75rem)) !important;
+    left: 1rem !important;
+    right: 1rem !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    transform: none !important;
+    z-index: 100 !important;
+  }
+
+  body.mobile-search-sticky:not(.mobile-search-active) .home-search-block {
+    position: fixed !important;
+    top: max(0.45rem, env(safe-area-inset-top)) !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    transform: none !important;
+    z-index: 90 !important;
+  }
+}
