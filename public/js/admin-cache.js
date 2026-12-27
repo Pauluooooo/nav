@@ -2,9 +2,8 @@
 // Separated from admin.js
 
 window.markCacheStale = function() {
-    // Set cookie to indicate stale cache (valid for 1 year)
-    // The backend will detect this cookie, clear KV cache, and then clear the cookie
-    document.cookie = "iori_cache_stale=1; path=/; max-age=31536000; SameSite=Lax";
+    // Homepage cache invalidation is handled server-side after successful writes.
+    // Keep this function for backward compatibility with existing admin modules.
 }
 
 window.resetCacheStale = function() {

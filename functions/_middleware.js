@@ -39,22 +39,51 @@ export function jsonResponse(data, status = 200) {
   });
 }
 
+export function getHomeCacheKeys(env) {
+  const keys = new Set(['home_html_public', 'home_html_private']);
+  const rawCommitSha = String(env?.CF_PAGES_COMMIT_SHA || '').trim();
+  if (rawCommitSha) {
+    const deploymentTag = rawCommitSha
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 16);
+    if (deploymentTag) {
+      keys.add(`home_html_${deploymentTag}_public`);
+      keys.add(`home_html_${deploymentTag}_private`);
+    }
+  }
+  return Array.from(keys);
+}
+
 export async function clearHomeCache(env) {
+  if (!env?.NAV_AUTH) return;
   try {
-    const keysToDelete = new Set(['home_html_public', 'home_html_private']);
-    let cursor;
-
-    do {
-      const list = await env.NAV_AUTH.list({ prefix: 'home_html_', cursor, limit: 1000 });
-      (list.keys || []).forEach(item => keysToDelete.add(item.name));
-      cursor = list.list_complete ? undefined : list.cursor;
-    } while (cursor);
-
-    await Promise.all(Array.from(keysToDelete).map(key => env.NAV_AUTH.delete(key)));
+    await Promise.all(getHomeCacheKeys(env).map(key => env.NAV_AUTH.delete(key)));
     console.log('Home cache cleared');
   } catch (e) {
     console.error('Failed to clear home cache:', e);
   }
+}
+
+function shouldInvalidateHomeCache(request, response) {
+  if (!response || response.status < 200 || response.status >= 300) return false;
+  const method = String(request.method || 'GET').toUpperCase();
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) return false;
+
+  const pathname = new URL(request.url).pathname;
+  if (pathname === '/api/cache/clear') return false;
+
+  const homepageMutationPrefixes = [
+    '/api/config',
+    '/api/categories',
+    '/api/settings',
+    '/api/bookmark-order',
+    '/api/update-description',
+    '/api/pending'
+  ];
+
+  return homepageMutationPrefixes.some(prefix =>
+    pathname === prefix || pathname.startsWith(prefix + '/')
+  );
 }
 
 // DB_SCHEMA and SCHEMA_VERSION are imported from constants.js
@@ -115,7 +144,11 @@ export async function onRequest(context) {
     await initializeDb(context.env.NAV_DB, context.env.NAV_AUTH);
   }
   
-  // 在这里可以添加全局中间件逻辑
-  // 例如: 日志记录、CORS 头等
-  return context.next();
+  // Run the route, then invalidate the current deployment's homepage cache
+  // after successful writes that can change visible homepage data.
+  const response = await context.next();
+  if (shouldInvalidateHomeCache(context.request, response)) {
+    context.waitUntil(clearHomeCache(context.env));
+  }
+  return response;
 }

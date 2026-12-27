@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', function() {
-  // Disable browser scroll restoration to keep a consistent top-start state.
+  // Let the browser preserve navigation position where possible.
   if ('scrollRestoration' in history) {
-      history.scrollRestoration = 'manual';
+      history.scrollRestoration = 'auto';
   }
 
   // ========== Scroll Helpers ==========
@@ -481,6 +481,14 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     updateGroupVisibility();
+
+    // Search results should never be hidden inside a collapsed mobile group.
+    const groups = sitesGrid?.querySelectorAll('.bookmark-group') || [];
+    groups.forEach((group) => {
+      const collapsed = normalized ? false : getPreferredGroupCollapsed(group);
+      applyGroupCollapsed(group, collapsed, false);
+    });
+
     return sitesGrid?.querySelectorAll('.site-card:not(.hidden)').length || 0;
   }
 
@@ -521,10 +529,7 @@ document.addEventListener('DOMContentLoaded', function() {
   updateHeading();
   groupRenderedCards();
 
-  // Initial URL-based category jump is intentionally disabled.
-  (function initialCatalogScroll() {
-      // Intentionally left blank.
-  })();
+  // URL-based category navigation is initialized after all helper functions are defined.
 
   function findCategoryGroupSection(catalogId, catalogName = '') {
       if (!sitesGrid) return null;
@@ -552,8 +557,10 @@ document.addEventListener('DOMContentLoaded', function() {
       const targetSection = findCategoryGroupSection(catalogId, catalogName);
       if (!targetSection) return null;
 
-      const header = document.querySelector('header');
-      const offset = (header ? header.getBoundingClientRect().height : 80) + 16;
+      // Selecting a category must reveal it even if the mobile group was collapsed.
+      applyGroupCollapsed(targetSection, false, true);
+
+      const offset = window.innerWidth <= 768 ? 12 : 24;
       const targetTop = getElementScrollTop(targetSection) - offset;
       smoothScrollTo(targetTop);
 
@@ -595,55 +602,52 @@ document.addEventListener('DOMContentLoaded', function() {
       return sitesGrid.querySelectorAll('.site-card:not(.hidden)').length;
   }
 
-  // ========== AJAX Navigation ==========
+  // ========== Client-side Category Navigation ==========
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href]');
     if (!link) return;
+
     let parsedHref;
     try {
-        parsedHref = new URL(link.getAttribute('href'), window.location.href);
+      parsedHref = new URL(link.getAttribute('href'), window.location.href);
     } catch (_error) {
-        return;
+      return;
     }
-    if (parsedHref.origin !== window.location.origin || parsedHref.pathname !== window.location.pathname) {
-        return;
-    }
-    const catalogParam = parsedHref.searchParams.get('catalog');
-    if (catalogParam === null) return;
-    
-    // Allow new tab clicks
+
+    if (parsedHref.origin !== window.location.origin || parsedHref.pathname !== window.location.pathname) return;
+    if (parsedHref.searchParams.get('catalog') === null) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
     e.preventDefault();
-    const href = parsedHref.pathname + parsedHref.search + parsedHref.hash;
     const catalogId = String(link.getAttribute('data-id') || '').trim();
-    const catalogName = String(catalogParam || '').trim() || link.textContent.trim();
-    
-    if (typeof closeSidebarMenu === 'function') {
-        closeSidebarMenu();
-    }
+    const rawCatalogName = String(parsedHref.searchParams.get('catalog') || '').trim();
+    const catalogName = catalogId
+      ? String(link.getAttribute('title') || rawCatalogName || link.textContent || '').trim()
+      : '';
 
+    if (typeof closeSidebarMenu === 'function') closeSidebarMenu();
     if (!sitesGrid || !Array.isArray(window.IORI_SITES)) {
-        window.location.href = href;
-        return;
+      window.location.href = parsedHref.href;
+      return;
     }
 
-    const visibleCount = ensureAllSitesRenderedForGroupedView();
-
-    if (!catalogId) {
-        updateNavigationState(null);
-        updateHeading(currentSearchKeyword, null, visibleCount);
-        smoothScrollTo(0);
-        history.replaceState(null, '', window.location.pathname);
+    const nextUrl = new URL(window.location.href);
+    nextUrl.hash = '';
+    if (catalogId && catalogName) {
+      nextUrl.searchParams.set('catalog', catalogName);
     } else {
-        updateNavigationState(catalogId);
-        const targetSection = locateCategoryGroup(catalogId, catalogName);
-        const groupVisibleCount = targetSection
-            ? targetSection.querySelectorAll('.site-card:not(.hidden)').length
-            : visibleCount;
-        updateHeading(currentSearchKeyword, catalogName || null, groupVisibleCount);
-        history.replaceState(null, '', window.location.pathname);
+      nextUrl.searchParams.delete('catalog');
     }
+
+    const nextPath = `${nextUrl.pathname}${nextUrl.search}`;
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    if (nextPath !== currentPath) {
+      history.pushState({ catalogId, catalogName }, '', nextPath);
+    } else {
+      history.replaceState({ catalogId, catalogName }, '', nextPath);
+    }
+
+    applyCatalogFromLocation({ scrollToTop: !catalogId });
   });
 
   function setCookie(name, value, days) {
@@ -958,6 +962,47 @@ document.addEventListener('DOMContentLoaded', function() {
       }, true);
   }
 
+  function isMobileCompactLayout() {
+      return window.matchMedia('(max-width: 768px)').matches;
+  }
+
+  function getGroupCollapseStorageKey(section) {
+      const catalogId = String(section?.dataset.catalogId || '').trim();
+      const catalogName = String(section?.dataset.catalogName || '').trim();
+      const key = catalogId || catalogName.toLowerCase() || 'uncategorized';
+      return `iori_group_collapsed_${encodeURIComponent(key)}`;
+  }
+
+  function getPreferredGroupCollapsed(section) {
+      if (!section || !isMobileCompactLayout()) return false;
+      const saved = localStorage.getItem(getGroupCollapseStorageKey(section));
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+      const groupIndex = Number(section.dataset.groupIndex || 0);
+      return Number.isFinite(groupIndex) && groupIndex > 0;
+  }
+
+  function applyGroupCollapsed(section, collapsed, persist = false) {
+      if (!section) return;
+      const shouldCollapse = isMobileCompactLayout() && Boolean(collapsed);
+      const grid = section.querySelector('.group-sites-grid');
+      const toggle = section.querySelector('.bookmark-group-collapse-toggle');
+      section.classList.toggle('is-collapsed', shouldCollapse);
+      if (grid) grid.hidden = shouldCollapse;
+      if (toggle) {
+          toggle.setAttribute('aria-expanded', shouldCollapse ? 'false' : 'true');
+          toggle.setAttribute('title', shouldCollapse ? '展开分类' : '折叠分类');
+      }
+      if (persist && isMobileCompactLayout()) {
+          localStorage.setItem(getGroupCollapseStorageKey(section), shouldCollapse ? '1' : '0');
+      }
+  }
+
+  function toggleGroupCollapsed(section) {
+      if (!section || !isMobileCompactLayout()) return;
+      applyGroupCollapsed(section, !section.classList.contains('is-collapsed'), true);
+  }
+
   function groupRenderedCards() {
       if (!sitesGrid) return;
       const cards = Array.from(sitesGrid.querySelectorAll(':scope > .site-card'));
@@ -1020,7 +1065,7 @@ document.addEventListener('DOMContentLoaded', function() {
           return String(a[0]).localeCompare(String(b[0]), 'zh-Hans-CN');
       });
 
-      sortedGroups.forEach(([groupName, groupCards]) => {
+      sortedGroups.forEach(([groupName, groupCards], groupIndex) => {
           const catalogId = findCatalogIdByName(groupName);
           const orderedCards = applyGroupSortOrder(groupName, groupCards, catalogId);
           const section = document.createElement('section');
@@ -1029,6 +1074,7 @@ document.addEventListener('DOMContentLoaded', function() {
               section.dataset.catalogId = String(catalogId);
           }
           section.dataset.catalogName = String(groupName || '');
+          section.dataset.groupIndex = String(groupIndex);
 
           section.innerHTML = `
             <div class="bookmark-group-header">
@@ -1039,7 +1085,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 <span class="bookmark-group-name">${escapeHTML(groupName)}</span>
                 <span class="bookmark-group-count">${orderedCards.length}</span>
               </div>
-              <span class="bookmark-group-sort-hint">拖动排序</span>
+              <div class="bookmark-group-actions">
+                <span class="bookmark-group-sort-hint">拖动排序</span>
+                <button type="button" class="bookmark-group-collapse-toggle" aria-expanded="true" aria-label="展开或折叠分类" title="折叠分类">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
             </div>
           `;
 
@@ -1054,6 +1107,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
           section.appendChild(groupGrid);
           sitesGrid.appendChild(section);
+
+          const collapseToggle = section.querySelector('.bookmark-group-collapse-toggle');
+          collapseToggle?.addEventListener('click', (event) => {
+              event.stopPropagation();
+              toggleGroupCollapsed(section);
+          });
+          section.querySelector('.bookmark-group-header')?.addEventListener('click', (event) => {
+              if (!isMobileCompactLayout()) return;
+              if (event.target.closest('.bookmark-group-collapse-toggle')) return;
+              toggleGroupCollapsed(section);
+          });
+          applyGroupCollapsed(section, getPreferredGroupCollapsed(section), false);
           setupGroupSorting(groupGrid, groupName, catalogId);
       });
       } catch (error) {
@@ -1194,42 +1259,44 @@ document.addEventListener('DOMContentLoaded', function() {
       return 'https://' + url;
   }
 
-  // Always reset to "All categories" whenever the page is (re)shown.
-  function stripCatalogParamFromUrl() {
+  // Keep category state shareable and make browser Back/Forward meaningful.
+  function getCatalogStateFromLocation() {
       const currentUrl = new URL(window.location.href);
-      let changed = false;
-
-      if (currentUrl.searchParams.has('catalog')) {
-          currentUrl.searchParams.delete('catalog');
-          changed = true;
+      const catalogName = String(currentUrl.searchParams.get('catalog') || '').trim();
+      if (!catalogName || catalogName.toLowerCase() === 'all') {
+          return { catalogId: '', catalogName: '' };
       }
-      if (currentUrl.hash) {
-          currentUrl.hash = '';
-          changed = true;
-      }
-
-      if (changed) {
-          history.replaceState(null, '', `${currentUrl.pathname}${currentUrl.search}`);
-      }
+      return {
+          catalogId: findCatalogIdByName(catalogName),
+          catalogName
+      };
   }
 
-  function resetCatalogViewToAll(options = {}) {
-      const shouldResetScroll = options.withScrollReset !== false;
-      stripCatalogParamFromUrl();
+  function applyCatalogFromLocation(options = {}) {
+      const { catalogId, catalogName } = getCatalogStateFromLocation();
       const visibleCount = ensureAllSitesRenderedForGroupedView();
-      updateHeading(currentSearchKeyword, null, visibleCount);
-      updateNavigationState(null);
-      if (shouldResetScroll) {
-          resetScrollToTop();
+
+      if (!catalogName) {
+          updateNavigationState(null);
+          updateHeading(currentSearchKeyword, null, visibleCount);
+          if (options.scrollToTop) smoothScrollTo(0);
+          return;
       }
+
+      const targetSection = locateCategoryGroup(catalogId, catalogName);
+      const resolvedCatalogId = catalogId || String(targetSection?.dataset.catalogId || '').trim();
+      updateNavigationState(resolvedCatalogId || null);
+      const groupVisibleCount = targetSection
+          ? targetSection.querySelectorAll('.site-card:not(.hidden)').length
+          : visibleCount;
+      updateHeading(currentSearchKeyword, catalogName, groupVisibleCount);
   }
 
-  resetCatalogViewToAll({ withScrollReset: true });
-  window.addEventListener('load', () => resetCatalogViewToAll({ withScrollReset: true }), { once: true });
-  window.addEventListener('pageshow', () => resetCatalogViewToAll({ withScrollReset: true }));
-  window.addEventListener('popstate', () => resetCatalogViewToAll({ withScrollReset: true }));
-  window.addEventListener('pagehide', forceScrollTopNow);
-  window.addEventListener('beforeunload', forceScrollTopNow);
+  requestAnimationFrame(() => applyCatalogFromLocation({ scrollToTop: false }));
+  window.addEventListener('popstate', () => applyCatalogFromLocation({ scrollToTop: true }));
+  window.addEventListener('pageshow', (event) => {
+      if (event.persisted) applyCatalogFromLocation({ scrollToTop: false });
+  });
   // Theme Toggle + Time Auto Mode
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const themeConfig = window.IORI_LAYOUT_CONFIG || {};

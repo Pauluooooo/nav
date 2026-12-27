@@ -1116,7 +1116,7 @@ export async function onRequest(context) {
   // Write homepage HTML cache when cache conditions are met.
   if (allowHomeCache) {
     const cacheKey = isAuthenticated ? cacheKeyPrivate : cacheKeyPublic;
-    context.waitUntil(env.NAV_AUTH.put(cacheKey, html));
+    context.waitUntil(env.NAV_AUTH.put(cacheKey, html, { expirationTtl: 86400 }));
   }
 
   return response;
