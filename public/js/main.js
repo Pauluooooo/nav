@@ -693,13 +693,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // ========== Favorites ==========
   const favoritesStorageKey = 'iori_favorites_v1';
-  const getFavoritesConfig = () => {
+  function getFavoritesConfig() {
       const config = window.IORI_LAYOUT_CONFIG || {};
       return {
           enabled: config.favoritesEnabled !== false,
           category: String(config.favoritesCategory || '常用网站').trim() || '常用网站'
       };
-  };
+  }
 
   function loadFavoriteIds() {
       try {
