@@ -986,37 +986,41 @@ export async function onRequest(context) {
   const cardCssVars = `<style>:root { --card-padding: 1.25rem; --card-radius: ${cardRadius}px; --card-scale: ${cardScale}; --frosted-glass-blur: ${frostedBlur}px; }</style>`;
   html = html.replace('</head>', `${cardCssVars}</head>`);
 
-  // Inject required font resources.
-  // ... (existing code omitted for brevity but I should match context)
+  // Inject required font resources without blocking first paint.
   const usedFonts = new Set();
-  
+
   // Only load fonts for visible homepage elements.
   if (!layoutHideTitle && homeTitleFont) usedFonts.add(homeTitleFont);
   if (!layoutHideSubtitle && homeSubtitleFont) usedFonts.add(homeSubtitleFont);
   if (!homeHideStats && homeStatsFont) usedFonts.add(homeStatsFont);
-  
+
   // Card fonts are always considered because cards are always rendered.
   if (cardTitleFont) usedFonts.add(cardTitleFont);
   if (cardDescFont) usedFonts.add(cardDescFont);
-  
+
+  const asyncStylesheetLink = (href) => {
+      const safeHref = escapeHTML(href);
+      return `<link rel="stylesheet" href="${safeHref}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="${safeHref}"></noscript>`;
+  };
+
   let fontLinksHtml = '';
-  
+
   usedFonts.forEach(font => {
       if (font && FONT_MAP[font]) {
-          fontLinksHtml += `<link rel="stylesheet" href="${FONT_MAP[font]}">`;
+          fontLinksHtml += asyncStylesheetLink(FONT_MAP[font]);
       }
   });
-  
+
   // Backward compatibility for legacy custom font URL.
   const safeCustomFontUrl = sanitizeUrl(homeCustomFontUrl);
   if (safeCustomFontUrl) {
-      fontLinksHtml += `<link rel="stylesheet" href="${safeCustomFontUrl}">`;
+      fontLinksHtml += asyncStylesheetLink(safeCustomFontUrl);
   }
 
   if (fontLinksHtml) {
       html = html.replace('</head>', `${fontLinksHtml}</head>`);
   }
-  
+
   // Inject Custom Card Fonts CSS
   let customCardCss = '<style>';
   if (cardTitleFont || cardTitleSize || cardTitleColor) {
