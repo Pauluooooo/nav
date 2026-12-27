@@ -571,7 +571,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Search temporarily reveals matching groups; clearing it collapses all mobile groups again.
     const groups = sitesGrid?.querySelectorAll('.bookmark-group') || [];
     groups.forEach((group) => {
-      applyGroupCollapsed(group, normalized ? false : true);
+      const keepFavoritesOpen = group.dataset.favoritesGroup === 'true';
+      applyGroupCollapsed(group, normalized ? false : !keepFavoritesOpen);
     });
 
     return sitesGrid?.querySelectorAll('.site-card:not(.hidden)').length || 0;
@@ -613,6 +614,7 @@ document.addEventListener('DOMContentLoaded', function() {
   // Ensure heading text is initialized with the current viewport state.
   updateHeading();
   groupRenderedCards();
+  initializeFavorites();
 
   // URL-based category navigation is initialized after all helper functions are defined.
 
@@ -847,7 +849,7 @@ document.addEventListener('DOMContentLoaded', function() {
       button.type = 'button';
       button.className = 'favorite-toggle';
       button.dataset.siteId = id;
-      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l-5.46 4.73 7.19.61z"/></svg>';
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24 7.82 14.97 6.18 21 12 17.27z"/></svg>';
       button.classList.toggle('is-favorite', isFavoriteId(id));
       button.setAttribute('aria-pressed', isFavoriteId(id) ? 'true' : 'false');
       button.setAttribute('title', isFavoriteId(id) ? '取消收藏' : '收藏');
@@ -1333,6 +1335,11 @@ document.addEventListener('DOMContentLoaded', function() {
           const orderedCards = applyGroupSortOrder(groupName, groupCards, catalogId);
           const section = document.createElement('section');
           section.className = 'bookmark-group';
+          const favoritesConfig = getFavoritesConfig();
+          if (favoritesConfig.enabled && String(groupName || '').trim() === favoritesConfig.category) {
+              section.classList.add('favorites-group');
+              section.dataset.favoritesGroup = 'true';
+          }
           if (catalogId) {
               section.dataset.catalogId = String(catalogId);
           }
