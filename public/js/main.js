@@ -1385,6 +1385,7 @@ document.addEventListener('DOMContentLoaded', function() {
           orderedCards.forEach(card => {
               card.classList.remove('hidden');
               card.draggable = true;
+              ensureFavoriteControl(card);
               groupGrid.appendChild(card);
           });
 
@@ -1501,6 +1502,7 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
         `;
         
+        ensureFavoriteControl(card);
         sitesGrid.appendChild(card);
       });
       groupRenderedCards();
