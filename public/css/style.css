@@ -1584,10 +1584,10 @@ body.keyboard-open #fixed-background img {
     border-color: transparent !important;
   }
 
-  /* Grouped content starts immediately after the launcher area. */
+  /* Give the category chip strip a little breathing room before the grouped list. */
   body.layout-unified .main-content > section {
     margin-top: 0 !important;
-    padding: 0.35rem 0.6rem 1.25rem !important;
+    padding: 0.75rem 0.6rem 1.25rem !important;
   }
 
   body.layout-unified .main-content > section > div {
@@ -1608,7 +1608,7 @@ body.keyboard-open #fixed-background img {
     align-items: center;
     justify-content: space-between;
     min-height: 1.8rem !important;
-    margin: 0 0 0.18rem !important;
+    margin: 0 0 0.48rem !important;
     padding: 0.06rem 0.05rem !important;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
