@@ -860,12 +860,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
   function initializeFavorites() {
       if (!getFavoritesConfig().enabled || !sitesGrid) return;
-      const group = ensureFavoritesGroup();
+
+      const config = getFavoritesConfig();
+      let group = sitesGrid.querySelector('.bookmark-group[data-favorites-group="true"]');
+      if (!group) {
+          group = Array.from(sitesGrid.querySelectorAll('.bookmark-group')).find(
+              candidate => String(candidate.dataset.catalogName || '').trim() === config.category
+          );
+          if (group) {
+              group.classList.add('favorites-group');
+              group.dataset.favoritesGroup = 'true';
+          }
+      }
+      if (!group) {
+          group = ensureFavoritesGroup();
+      }
       if (!group) return;
 
       // Treat existing bookmarks under the configured "常用网站" category as
       // initial favorites, without requiring a migration step.
-      const config = getFavoritesConfig();
       const favorites = loadFavoriteIds();
       document.querySelectorAll('.site-card:not([data-favorite-copy="true"])').forEach((card) => {
           if (String(card.dataset.catalog || '').trim() === config.category) {
