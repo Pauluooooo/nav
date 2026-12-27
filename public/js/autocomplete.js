@@ -113,23 +113,6 @@ class SearchAutocomplete {
         }
 
         const suggestion = this.readSuggestionFromItem(item);
-        const bookmarkLaunch = event.target.closest('.suggestion-bookmark-launch');
-
-        if (bookmarkLaunch && suggestion?.type === 'bookmark' && this.isSafeHttpUrl(suggestion.url)) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (typeof window.clearSearchInputsAfterSubmit === 'function') {
-            window.clearSearchInputsAfterSubmit();
-          }
-          this.openBookmark(suggestion.url);
-          return;
-        }
-
-        // On touch/mobile, bookmark rows are informational. Only their site icon launches.
-        if (suggestion?.type === 'bookmark' && window.matchMedia('(max-width: 768px)').matches) {
-          return;
-        }
-
         const submitSearch = this.getCurrentEngine() !== 'local';
         this.applySuggestion(input, suggestion, { submitSearch });
       });
@@ -549,11 +532,11 @@ class SearchAutocomplete {
              <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"></path>
            </svg>`;
       const iconHtml = isBookmark
-        ? `<button type="button" class="suggestion-bookmark-launch" aria-label="打开 ${escapeHTML(normalized.value)}" title="打开书签">
+        ? `<span class="suggestion-bookmark-launch" aria-hidden="true">
              ${safeLogo
                ? `<img class="suggestion-bookmark-logo" src="${safeLogo}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="hidden">${fallbackBookmarkIcon}</span>`
                : fallbackBookmarkIcon}
-           </button>`
+           </span>`
         : `<span class="suggestion-query-icon"><svg class="suggestion-icon-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
              <circle cx="11" cy="11" r="8"></circle>
              <path d="m21 21-4.35-4.35"></path>
