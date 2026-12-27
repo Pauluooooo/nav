@@ -464,19 +464,43 @@ document.addEventListener('DOMContentLoaded', function() {
 
   requestMobileSearchStickySync();
 
-    function clearSearchInputsAfterSubmit() {
+  function clearSearchInputsAfterSubmit() {
     currentSearchKeyword = '';
     searchInputs.forEach((input) => {
       input.value = '';
     });
+
+    const activeSearchInput = document.activeElement;
+    if (activeSearchInput?.classList?.contains('search-input-target')) {
+      activeSearchInput.blur();
+    }
+
     const visibleCount = filterVisibleCards('');
-    updateHeading('', undefined, visibleCount);
+    updateNavigationState(null);
+    updateHeading('', null, visibleCount);
+
     if (window.searchAutocomplete && typeof window.searchAutocomplete.hideSuggestions === 'function') {
       window.searchAutocomplete.hideSuggestions();
     }
+
+    document.body.classList.remove('mobile-search-active', 'mobile-search-sticky');
     syncMobileSearchActiveState();
   }
   window.clearSearchInputsAfterSubmit = clearSearchInputsAfterSubmit;
+
+  // On mobile, tapping the page background while a query is present exits
+  // search mode completely instead of forcing the user to erase the query.
+  document.addEventListener('pointerdown', (event) => {
+    if (!mobileSearchMedia.matches || !currentSearchKeyword) return;
+    if (!document.body.classList.contains('mobile-search-active')) return;
+
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || homeSearchBlock?.contains(target)) return;
+    if (target.closest('.suggestion-dropdown, a, button, input, textarea, select, [role="button"]')) return;
+
+    clearSearchInputsAfterSubmit();
+    smoothScrollTo(0);
+  }, { passive: true });
   
   searchInputs.forEach(input => {
     // Search Input Handler (always filters local cards)
