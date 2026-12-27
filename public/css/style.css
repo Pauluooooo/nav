@@ -1678,3 +1678,115 @@ body.keyboard-open #fixed-background img {
     border-color: transparent !important;
   }
 }
+
+
+/* Mobile density pass: keep search prominent, compress category chrome */
+@media (max-width: 768px) {
+  header {
+    padding-top: 1rem !important;
+    padding-bottom: 0.65rem !important;
+    padding-left: 0.8rem !important;
+    padding-right: 0.8rem !important;
+  }
+
+  header h1 {
+    font-size: clamp(1.8rem, 8.8vw, 2.15rem) !important;
+    margin-bottom: 0.45rem !important;
+  }
+
+  .home-title-block {
+    margin-bottom: 0.8rem !important;
+  }
+
+  .home-category-block {
+    margin-bottom: 0.55rem !important;
+  }
+
+  body.layout-unified #horizontalCategoryNav {
+    gap: 0.38rem !important;
+    padding-bottom: 0.2rem !important;
+  }
+
+  body.layout-unified #horizontalCategoryNav .nav-btn {
+    height: 2rem !important;
+    min-height: 2rem !important;
+    padding: 0.32rem 0.62rem !important;
+    font-size: 0.78rem !important;
+    line-height: 1 !important;
+  }
+
+  .home-search-block .search-input-target {
+    min-height: 54px !important;
+    font-size: 1rem !important;
+  }
+
+  body.layout-unified .main-content > section {
+    padding-left: 0.6rem !important;
+    padding-right: 0.6rem !important;
+    padding-bottom: 1.25rem !important;
+  }
+
+  body.layout-unified .main-content > section > div {
+    padding: 0.45rem !important;
+  }
+
+  .sites-grid-grouped {
+    gap: 0.28rem !important;
+  }
+
+  .bookmark-group {
+    margin: 0 !important;
+  }
+
+  .bookmark-group-header {
+    min-height: 1.85rem !important;
+    margin-bottom: 0.22rem !important;
+    padding: 0.08rem 0.05rem !important;
+  }
+
+  .bookmark-group.is-collapsed .bookmark-group-header {
+    min-height: 1.75rem !important;
+    margin-bottom: 0 !important;
+  }
+
+  .bookmark-group-title {
+    gap: 0.3rem !important;
+  }
+
+  .bookmark-group-icon {
+    width: 0.82rem !important;
+    height: 0.82rem !important;
+  }
+
+  .bookmark-group-name {
+    font-size: 0.86rem !important;
+    line-height: 1.15 !important;
+    font-weight: 600 !important;
+  }
+
+  .bookmark-group-count {
+    min-width: 1.05rem !important;
+    height: 1.05rem !important;
+    padding: 0 0.25rem !important;
+    font-size: 0.62rem !important;
+  }
+
+  .bookmark-group-actions {
+    gap: 0.2rem !important;
+  }
+
+  .bookmark-group-collapse-toggle {
+    width: 1.55rem !important;
+    height: 1.55rem !important;
+    border-radius: 0.42rem !important;
+  }
+
+  .bookmark-group-collapse-toggle svg {
+    width: 0.78rem !important;
+    height: 0.78rem !important;
+  }
+
+  .group-sites-grid {
+    gap: 0.48rem !important;
+  }
+}
