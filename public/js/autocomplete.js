@@ -111,7 +111,25 @@ class SearchAutocomplete {
         if (!item) {
           return;
         }
+
         const suggestion = this.readSuggestionFromItem(item);
+        const bookmarkLaunch = event.target.closest('.suggestion-bookmark-launch');
+
+        if (bookmarkLaunch && suggestion?.type === 'bookmark' && this.isSafeHttpUrl(suggestion.url)) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof window.clearSearchInputsAfterSubmit === 'function') {
+            window.clearSearchInputsAfterSubmit();
+          }
+          this.openBookmark(suggestion.url);
+          return;
+        }
+
+        // On touch/mobile, bookmark rows are informational. Only their site icon launches.
+        if (suggestion?.type === 'bookmark' && window.matchMedia('(max-width: 768px)').matches) {
+          return;
+        }
+
         const submitSearch = this.getCurrentEngine() !== 'local';
         this.applySuggestion(input, suggestion, { submitSearch });
       });
@@ -179,7 +197,8 @@ class SearchAutocomplete {
       type: item.dataset.type || 'query',
       url: item.dataset.url || '',
       catalog: item.dataset.catalog || '',
-      engine: item.dataset.engine || ''
+      engine: item.dataset.engine || '',
+      logo: item.dataset.logo || ''
     };
   }
 
@@ -206,7 +225,8 @@ class SearchAutocomplete {
       type: normalizedType,
       url: String(suggestion.url || '').trim(),
       catalog: String(suggestion.catalog || '').trim(),
-      engine: String(suggestion.engine || fallbackEngine || '').trim()
+      engine: String(suggestion.engine || fallbackEngine || '').trim(),
+      logo: String(suggestion.logo || '').trim()
     };
   }
 
@@ -273,7 +293,8 @@ class SearchAutocomplete {
           name: site?.name || '',
           url: site?.url || '',
           catalog: site?.catelog_name || site?.catelog || '',
-          desc: site?.desc || ''
+          desc: site?.desc || '',
+          logo: site?.logo || ''
         }))
       : [];
 
@@ -287,7 +308,8 @@ class SearchAutocomplete {
       name: card.dataset.name || '',
       url: card.dataset.url || '',
       catalog: card.dataset.catalog || '',
-      desc: card.dataset.desc || ''
+      desc: card.dataset.desc || '',
+      logo: card.querySelector('.site-icon img')?.src || ''
     }));
   }
 
@@ -304,6 +326,7 @@ class SearchAutocomplete {
       const url = String(site.url || '');
       const catalog = String(site.catalog || '');
       const desc = String(site.desc || '');
+      const logo = String(site.logo || '');
       if (!name) {
         return;
       }
@@ -329,7 +352,8 @@ class SearchAutocomplete {
           score,
           type: 'bookmark',
           url,
-          catalog
+          catalog,
+          logo
         });
       }
     });
@@ -348,7 +372,8 @@ class SearchAutocomplete {
         value: item.value,
         type: 'bookmark',
         url: item.url,
-        catalog: item.catalog
+        catalog: item.catalog,
+        logo: item.logo
       });
       if (suggestions.length >= this.MAX_LOCAL_SUGGESTIONS) {
         break;
@@ -517,14 +542,22 @@ class SearchAutocomplete {
       const isBookmark = normalized.type === 'bookmark' && this.isSafeHttpUrl(normalized.url);
       const tagClass = isBookmark ? 'suggestion-tag-bookmark' : 'suggestion-tag-query';
       const tagText = isBookmark ? '书签' : '联想';
-      const iconHtml = isBookmark
-        ? `<svg class="suggestion-icon-external suggestion-icon-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      const safeLogo = isBookmark && this.isSafeHttpUrl(normalized.logo)
+        ? escapeHTML(normalized.logo)
+        : '';
+      const fallbackBookmarkIcon = `<svg class="suggestion-icon-external suggestion-icon-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
              <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"></path>
-           </svg>`
-        : `<svg class="suggestion-icon-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+           </svg>`;
+      const iconHtml = isBookmark
+        ? `<button type="button" class="suggestion-bookmark-launch" aria-label="打开 ${escapeHTML(normalized.value)}" title="打开书签">
+             ${safeLogo
+               ? `<img class="suggestion-bookmark-logo" src="${safeLogo}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="hidden">${fallbackBookmarkIcon}</span>`
+               : fallbackBookmarkIcon}
+           </button>`
+        : `<span class="suggestion-query-icon"><svg class="suggestion-icon-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
              <circle cx="11" cy="11" r="8"></circle>
              <path d="m21 21-4.35-4.35"></path>
-           </svg>`;
+           </svg></span>`;
       const li = document.createElement('li');
       li.className = 'suggestion-item';
       li.dataset.value = normalized.value;
@@ -532,6 +565,7 @@ class SearchAutocomplete {
       li.dataset.url = normalized.url;
       li.dataset.catalog = normalized.catalog;
       li.dataset.engine = normalized.engine;
+      li.dataset.logo = normalized.logo || '';
       li.innerHTML = `
         <div class="suggestion-content">
           ${iconHtml}
