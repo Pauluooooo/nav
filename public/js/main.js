@@ -735,8 +735,9 @@ document.addEventListener('DOMContentLoaded', function() {
       const favoriteGroup = sitesGrid.querySelector('.bookmark-group[data-favorites-group="true"]');
       if (!favoriteGroup) return;
 
-      const sourceCards = Array.from(sitesGrid.querySelectorAll('.site-card:not([data-favorite-copy="true"])'));
-      const existingIds = new Set(Array.from(favoriteGroup.querySelectorAll('.site-card')).map(card => String(card.dataset.id || '')));
+      const sourceCards = Array.from(
+          sitesGrid.querySelectorAll('.bookmark-group:not([data-favorites-group="true"]) .site-card:not([data-favorite-copy="true"])')
+      );
       const groupGrid = favoriteGroup.querySelector('.group-sites-grid');
       if (!groupGrid) return;
 
@@ -749,6 +750,9 @@ document.addEventListener('DOMContentLoaded', function() {
                   const clone = sourceCard.cloneNode(true);
                   clone.dataset.favoriteCopy = 'true';
                   clone.draggable = false;
+                  clone.querySelectorAll('.favorite-toggle').forEach(button => {
+                      delete button.dataset.bound;
+                  });
                   groupGrid.appendChild(clone);
                   attachFavoriteToggle(clone);
               }
@@ -821,7 +825,7 @@ document.addEventListener('DOMContentLoaded', function() {
             </button>
           </div>
         </div>
-        <div class="group-sites-grid"></div>
+        <div class="${getGroupGridClass((window.IORI_LAYOUT_CONFIG || {}).gridCols || "4")} group-sites-grid"></div>
       `;
 
       const toggle = group.querySelector('.bookmark-group-collapse-toggle');
