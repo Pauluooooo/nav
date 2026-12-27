@@ -689,6 +689,193 @@ document.addEventListener('DOMContentLoaded', function() {
       return sitesGrid.querySelectorAll('.site-card:not(.hidden)').length;
   }
 
+  // ========== Favorites ==========
+  const favoritesStorageKey = 'iori_favorites_v1';
+  const getFavoritesConfig = () => {
+      const config = window.IORI_LAYOUT_CONFIG || {};
+      return {
+          enabled: config.favoritesEnabled !== false,
+          category: String(config.favoritesCategory || '常用网站').trim() || '常用网站'
+      };
+  };
+
+  function loadFavoriteIds() {
+      try {
+          const raw = localStorage.getItem(favoritesStorageKey);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(parsed) ? parsed.map(id => String(id)) : []);
+      } catch (_error) {
+          return new Set();
+      }
+  }
+
+  function saveFavoriteIds(ids) {
+      localStorage.setItem(favoritesStorageKey, JSON.stringify(Array.from(ids)));
+  }
+
+  function isFavoriteId(id) {
+      return loadFavoriteIds().has(String(id || ''));
+  }
+
+  function syncFavoriteButtons(id, favorite) {
+      document.querySelectorAll('.favorite-toggle').forEach((button) => {
+          if (String(button.dataset.siteId || '') !== String(id || '')) return;
+          button.classList.toggle('is-favorite', favorite);
+          button.setAttribute('aria-pressed', favorite ? 'true' : 'false');
+          button.setAttribute('title', favorite ? '取消收藏' : '收藏');
+          button.setAttribute('aria-label', favorite ? '取消收藏' : '收藏');
+      });
+  }
+
+  function refreshFavoriteGroups() {
+      if (!sitesGrid || !getFavoritesConfig().enabled) return;
+      const favorites = loadFavoriteIds();
+      const favoriteGroup = sitesGrid.querySelector('.bookmark-group[data-favorites-group="true"]');
+      if (!favoriteGroup) return;
+
+      const sourceCards = Array.from(sitesGrid.querySelectorAll('.site-card:not([data-favorite-copy="true"])'));
+      const existingIds = new Set(Array.from(favoriteGroup.querySelectorAll('.site-card')).map(card => String(card.dataset.id || '')));
+      const groupGrid = favoriteGroup.querySelector('.group-sites-grid');
+      if (!groupGrid) return;
+
+      sourceCards.forEach((sourceCard) => {
+          const id = String(sourceCard.dataset.id || '');
+          if (!id) return;
+          const copy = groupGrid.querySelector(`.site-card[data-id="${CSS.escape(id)}"]`);
+          if (favorites.has(id)) {
+              if (!copy) {
+                  const clone = sourceCard.cloneNode(true);
+                  clone.dataset.favoriteCopy = 'true';
+                  clone.draggable = false;
+                  groupGrid.appendChild(clone);
+                  attachFavoriteToggle(clone);
+              }
+          } else if (copy) {
+              copy.remove();
+          }
+      });
+
+      const count = groupGrid.querySelectorAll('.site-card').length;
+      favoriteGroup.querySelector('.bookmark-group-count').textContent = String(count);
+      favoriteGroup.classList.toggle('hidden', count === 0);
+      applyGroupCollapsed(favoriteGroup, false);
+  }
+
+  function attachFavoriteToggle(card) {
+      const button = card.querySelector('.favorite-toggle');
+      if (!button || button.dataset.bound === 'true') return;
+      button.dataset.bound = 'true';
+      button.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+
+          const id = String(button.dataset.siteId || card.dataset.id || '');
+          if (!id) return;
+
+          const favorites = loadFavoriteIds();
+          const nextFavorite = !favorites.has(id);
+          if (nextFavorite) favorites.add(id);
+          else favorites.delete(id);
+          saveFavoriteIds(favorites);
+
+          syncFavoriteButtons(id, nextFavorite);
+          refreshFavoriteGroups();
+      });
+  }
+
+  function attachFavoriteToggles(root = document) {
+      root.querySelectorAll('.favorite-toggle').forEach((button) => {
+          const card = button.closest('.site-card');
+          if (card) attachFavoriteToggle(card);
+      });
+  }
+
+  function ensureFavoritesGroup() {
+      const config = getFavoritesConfig();
+      if (!config.enabled || !sitesGrid) return null;
+
+      let group = sitesGrid.querySelector('.bookmark-group[data-favorites-group="true"]');
+      if (group) return group;
+
+      group = document.createElement('section');
+      group.className = 'bookmark-group favorites-group';
+      group.dataset.favoritesGroup = 'true';
+      group.dataset.catalogName = config.category;
+      group.innerHTML = `
+        <div class="bookmark-group-header">
+          <div class="bookmark-group-title">
+            <svg xmlns="http://www.w3.org/2000/svg" class="bookmark-group-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+              <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+            </svg>
+            <span class="bookmark-group-name">${escapeHTML(config.category)}</span>
+            <span class="bookmark-group-count">0</span>
+          </div>
+          <div class="bookmark-group-actions">
+            <span class="bookmark-group-sort-hint">我的收藏</span>
+            <button type="button" class="bookmark-group-collapse-toggle" aria-expanded="true" aria-label="展开或折叠收藏" title="折叠收藏">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="group-sites-grid"></div>
+      `;
+
+      const toggle = group.querySelector('.bookmark-group-collapse-toggle');
+      toggle?.addEventListener('click', (event) => {
+          event.stopPropagation();
+          toggleGroupCollapsed(group);
+      });
+      group.querySelector('.bookmark-group-header')?.addEventListener('click', (event) => {
+          if (!isMobileCompactLayout()) return;
+          if (event.target.closest('.bookmark-group-collapse-toggle')) return;
+          toggleGroupCollapsed(group);
+      });
+
+      sitesGrid.prepend(group);
+      return group;
+  }
+
+  // Inject the favorite control into every bookmark card.
+  function ensureFavoriteControl(card) {
+      if (!getFavoritesConfig().enabled || card.querySelector('.favorite-toggle')) return;
+      const id = String(card.dataset.id || '');
+      if (!id) return;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'favorite-toggle';
+      button.dataset.siteId = id;
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l-5.46 4.73 7.19.61z"/></svg>';
+      button.classList.toggle('is-favorite', isFavoriteId(id));
+      button.setAttribute('aria-pressed', isFavoriteId(id) ? 'true' : 'false');
+      button.setAttribute('title', isFavoriteId(id) ? '取消收藏' : '收藏');
+      button.setAttribute('aria-label', isFavoriteId(id) ? '取消收藏' : '收藏');
+      card.appendChild(button);
+      attachFavoriteToggle(card);
+  }
+
+  function initializeFavorites() {
+      if (!getFavoritesConfig().enabled || !sitesGrid) return;
+      const group = ensureFavoritesGroup();
+      if (!group) return;
+
+      // Treat existing bookmarks under the configured "常用网站" category as
+      // initial favorites, without requiring a migration step.
+      const config = getFavoritesConfig();
+      const favorites = loadFavoriteIds();
+      document.querySelectorAll('.site-card:not([data-favorite-copy="true"])').forEach((card) => {
+          if (String(card.dataset.catalog || '').trim() === config.category) {
+              favorites.add(String(card.dataset.id || ''));
+          }
+          ensureFavoriteControl(card);
+      });
+      saveFavoriteIds(favorites);
+      refreshFavoriteGroups();
+      applyGroupCollapsed(group, false);
+  }
+
   // ========== Client-side Category Navigation ==========
   // Category chips are transient jump/open controls. They do not persist in the URL.
   document.addEventListener('click', (e) => {
